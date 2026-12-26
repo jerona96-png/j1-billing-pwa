@@ -4035,14 +4035,14 @@ const LIC={
  gate(force){
   const st=this.status();
   if(st.mode!=='expired'){const o=$('licScr');if(o)o.remove();return}
-  if($('licScr')||(!force&&this.dismissed))return;
+  if($('licScr'))return;
   const o=document.createElement('div');o.className='ovl';o.id='licScr';
   o.innerHTML=`<div class="bx"><img src="${J1ICON}" width="56" height="56" alt="J1" style="border-radius:14px"><h2>Activate J1 Billing</h2><p style="color:#b42318;font-weight:600">${esc(st.why)}</p>
-   <p class="hint">Your old bills and data are safe. You can still view bills, reports and download backups. To create new bills, please activate.</p>
+   <p class="hint">Your bills and data are safe, but access is locked until you activate. Please contact us to renew your licence.</p>
    <label>Your Machine ID (send this to ${esc(VENDOR.name)})</label><div><span class="mid">${this.mid()}</span> <button class="sm sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(LIC.mid());toast('Copied')">Copy</button></div>
    <p class="hint">${this.contact()}</p>
    <label style="margin-top:10px">Licence key</label><textarea class="keybox" id="licIn" placeholder="J1-XXXXX-XXXXX-..."></textarea>
-   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="sec fit" onclick="LIC.dismissed=true;$('licScr').remove();show(view==='editor'?'hist':view)">View only (no new bills)</button><button class="amb fit" onclick="LIC.activate($('licIn').value,()=>show(view==='editor'?'dash':view))">✔ Activate</button></div></div>`;
+   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="amb fit" onclick="LIC.activate($('licIn').value,()=>show(view==='editor'?'dash':view))">✔ Activate</button></div></div>`;
   document.body.appendChild(o);
  },
  expiryPopup(){
