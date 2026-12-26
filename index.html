@@ -3998,6 +3998,7 @@ const LIC={
   await this.verifyStored();
   if(this.s.eula){const e=$('eulaScr');if(e)e.remove()}
   this.gate();
+  this.expiryPopup();
  },
  async verify(key){
   try{
@@ -4042,6 +4043,23 @@ const LIC={
    <p class="hint">${this.contact()}</p>
    <label style="margin-top:10px">Licence key</label><textarea class="keybox" id="licIn" placeholder="J1-XXXXX-XXXXX-..."></textarea>
    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="sec fit" onclick="LIC.dismissed=true;$('licScr').remove();show(view==='editor'?'hist':view)">View only (no new bills)</button><button class="amb fit" onclick="LIC.activate($('licIn').value,()=>show(view==='editor'?'dash':view))">✔ Activate</button></div></div>`;
+  document.body.appendChild(o);
+ },
+ expiryPopup(){
+  const st=this.status();
+  if(st.mode!=='licensed'||!st.exp)return;
+  const dl=dayNum(st.exp)-dayNum(today());
+  if(dl>5||dl<0)return;
+  const t=today();
+  if(this.s.renLastShown===t)return;
+  if($('licRenPopup'))return;
+  this.s.renLastShown=t;this.persist();
+  const o=document.createElement('div');o.className='ovl';o.id='licRenPopup';
+  o.innerHTML=`<div class="bx"><img src="${J1ICON}" width="56" height="56" alt="J1" style="border-radius:14px"><h2>⏰ Licence renewal due soon</h2>
+   <p style="color:#b42318;font-weight:600">${dl<=0?'Your licence ends today.':'Your licence ends in '+dl+' day'+(dl===1?'':'s')+' — on '+fmtDate(st.exp)+'.'}</p>
+   <p class="hint">Renew now so your billing is never interrupted. ${this.contact()}</p>
+   <label>Your Machine ID (send this to renew)</label><div><span class="mid">${this.mid()}</span> <button class="sm sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(LIC.mid());toast('Copied')">Copy</button></div>
+   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="sec fit" onclick="$('licRenPopup').remove()">Remind me later</button><button class="amb fit" onclick="$('licRenPopup').remove();show('about')">Renew now</button></div></div>`;
   document.body.appendChild(o);
  },
  async eulaGate(){
