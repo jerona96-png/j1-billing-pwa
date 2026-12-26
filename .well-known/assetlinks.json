@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.jerona96_png.twa",
+        "sha256_cert_fingerprints": ["65:D8:5E:D2:BD:29:2E:84:4A:F8:61:31:3A:3A:67:6F:4D:78:C2:5E:6B:02:FC:00:47:E3:2B:0F:C8:31:C3:33"]
+      }
+    }]
