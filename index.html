@@ -3779,7 +3779,7 @@ function showProduct(p){
 /* ================= PRODUCTS ================= */
 let editP=null;
 function vProd(){
- const p=editP!==null?D.products[editP]:{name:'',hsn:'',uom:'Nos',rate:'',cost:'',opening:'',min:'',track:true};
+ const p=editP!==null?D.products[editP]:{name:'',hsn:'',uom:'Nos',rate:'',cost:'',gst:'',barcode:''};
  $('main').innerHTML=`<div class="top"><h2>Products</h2></div>
  <div class="card"><h3>${editP!==null?'Edit product':'Add product'}</h3><div class="row">
    <div style="flex:2"><label>Name</label><input id="pN" value="${esc(p.name)}"></div><div><label>HSN</label><input id="pH" value="${esc(p.hsn)}"></div>
@@ -3787,17 +3787,16 @@ function vProd(){
    <div><label>Cost price (for profit)</label><input id="pC" type="number" step="any" value="${p.cost||''}"></div>
    <div><label>GST % (optional)</label><input id="pG" type="number" step="any" value="${p.gst===undefined||p.gst===null?'':p.gst}"></div>
    <div><label>Barcode (scan or type; blank = auto)</label><input id="pB" value="${esc(p.barcode||'')}" placeholder="auto-generate"></div></div>
-  <div class="row" style="margin-top:10px;align-items:center"><label class="fit" style="margin:0;display:flex;gap:6px;align-items:center"><input id="pT" type="checkbox" ${p.track?'checked':''}> Track stock</label>
-   <div><label>${editP!==null?'Opening stock (before any sale)':'Stock quantity now'}</label><input id="pO" type="number" step="any" value="${p.opening||''}"></div><div><label>Low-stock alert at</label><input id="pM" type="number" step="any" value="${p.min||''}"></div>
-   <button class="fit ok" onclick="saveProd()">Save</button>${editP!==null?'<button class="fit sec" onclick="editP=null;vProd()">Cancel</button>':''}</div>
-  <p class="hint">With <b>Track stock</b> ticked the product goes into your Stock list, the quantity reduces automatically on every sale, and the remaining stock is shown while billing.</p><p class="hint">HSN codes shown are common defaults – please confirm with your CA before filing GST.</p></div>
+  <div class="row" style="margin-top:10px;align-items:center"><button class="fit ok" onclick="saveProd()">Save</button>${editP!==null?'<button class="fit sec" onclick="editP=null;vProd()">Cancel</button>':''}</div>
+  <p class="hint">Stock quantity மற்றும் low-stock alert, <b>Stock</b> page-ல தான் set பண்ணணும் — "＋ Add new stock" பண்ணி quantity போட்டதும் இந்த product தானா stock-ல track ஆகும்.</p><p class="hint">HSN codes shown are common defaults – please confirm with your CA before filing GST.</p></div>
  <div class="card scroll"><table class="t" style="min-width:640px"><tr><th>Name</th><th>HSN</th><th>UOM</th><th class="r">Rate</th><th class="r">GST</th><th class="r">Cost</th><th>Stock</th><th>Barcode</th><th></th></tr>
  ${D.products.map((x,i)=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.hsn)}</td><td>${esc(x.uom)}</td><td class="r">${fmt(x.rate)}</td><td class="r">${x.gst===undefined||x.gst===null||x.gst===''?'-':x.gst+'%'}</td><td class="r">${x.cost?fmt(x.cost):'-'}</td><td>${x.track?`<b class="${stockOf(x)<=x.min?'neg':'pos'}">${fmt0(stockOf(x))}</b> ${esc(x.uom)}`:'<span class="pill na">not tracked</span>'}</td>
  <td>${esc(x.barcode||'')||'<span class="hint">-</span>'}</td><td><button class="sm" onclick="labelFor(${i})" title="Print barcode sticker">🏷 Label</button><button class="sm sec" onclick="editP=${i};vProd()">Edit</button><button class="sm bad" onclick="delProd(${i})">🗑</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No products.</td></tr>'}</table></div>`;
 }
 function saveProd(){
  const n=$('pN').value.trim();if(!n){alert('Enter name');return}
- const o={name:n,hsn:$('pH').value.trim(),uom:$('pU').value.trim()||'Nos',rate:+$('pR').value||0,cost:+$('pC').value||0,opening:+$('pO').value||0,min:+$('pM').value||0,track:$('pT').checked};if($('pG').value!=='')o.gst=+$('pG').value;
+ const prev=editP!==null?D.products[editP]:null;
+ const o={name:n,hsn:$('pH').value.trim(),uom:$('pU').value.trim()||'Nos',rate:+$('pR').value||0,cost:+$('pC').value||0,opening:prev?prev.opening||0:0,min:prev?prev.min||0:0,track:prev?!!prev.track:false};if($('pG').value!=='')o.gst=+$('pG').value;
  {const same=D.products.find((x,i)=>x.name.trim().toLowerCase()===n.toLowerCase()&&i!==editP);if(same){alert('A product named "'+same.name+'" already exists. Please edit that one (or use a different name).');return}}
  let bc=$('pB').value.trim();
  if(bc){const dup=D.products.find((x,i)=>String(x.barcode)===bc&&i!==editP);if(dup){alert('Barcode '+bc+' is already used by: '+dup.name);return}}
@@ -3834,20 +3833,39 @@ function startTrack(i){
 }
 function stockAdj(idx){
  const name=(typeof idx==='number'&&D.products[idx])?D.products[idx].name:'';
- const opts=D.products.filter(p=>p.track).map(p=>`<option ${name&&p.name===name?'selected':''}>${esc(p.name)}</option>`).join('');
- if(!opts){alert('First tick "Track stock" for a product in the Products page.');return}
- modal('＋ Add new stock',`<p class="hint">Product வாங்கி வந்ததும், அது எவ்ளோ வந்துச்சுன்னு இங்க quantity போடுங்க.</p><label>Product</label><select id="saP">${opts}</select><label>Quantity (damage/return ஆனா minus போடுங்க, e.g. -2)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note (optional)</label><input id="saN" placeholder="Purchase from … / Damaged">
+ const tracked=D.products.filter(p=>p.track);
+ const opts=tracked.map(p=>`<option ${name&&p.name===name?'selected':''}>${esc(p.name)}</option>`).join('');
+ const showNew=!name&&!tracked.length;
+ modal('＋ Add new stock',`<p class="hint">Product வாங்கி வந்ததும், அது எவ்ளோ வந்துச்சுன்னு இங்க quantity போடுங்க. புது product ஆனா கீழ "➕ புது product" தேர்ந்தெடுத்து பேரு/rate போடுங்க — Products page-க்கு தனியா போக வேண்டாம்.</p>
+  <label>Product</label><select id="saP" onchange="$('saNewBox').style.display=this.value==='__new__'?'block':'none'">
+   <option value="__new__" ${showNew?'selected':''}>➕ புது product (இங்கயே create பண்ணலாம்)</option>
+   ${opts}
+  </select>
+  <div id="saNewBox" style="display:${showNew?'block':'none'};margin-top:6px;padding:12px;background:#f3f6fb;border-radius:10px">
+   <label>New product name</label><input id="saNewName" placeholder="e.g. 9W Crompton LED Bulb">
+   <div class="row"><div><label>UOM</label><input id="saNewUom" value="Nos"></div><div><label>Selling rate</label><input id="saNewRate" type="number" step="any" placeholder="e.g. 50"></div></div>
+  </div>
+  <label>Quantity (damage/return ஆனா minus போடுங்க, e.g. -2)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note (optional)</label><input id="saN" placeholder="Purchase from … / Damaged">
   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="saPrint" checked> இந்த batch-க்கு barcode sticker-ம் இப்பவே தயார் பண்ணு (Barcode Labels page-க்கு போகும்)</label>`,
- ()=>{const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}
-  D.stockLog.push({id:uid(),date:$('saD').value||today(),product:$('saP').value,qty:q,note:$('saN').value});
-  const wantPrint=$('saPrint')&&$('saPrint').checked&&q>0;
-  let pIdx=-1;
-  if(wantPrint){
-   pIdx=D.products.findIndex(p=>p.name===$('saP').value);
-   if(pIdx>=0){if(!D.products[pIdx].barcode)D.products[pIdx].barcode=genBarcode();labCfg.sel[pIdx]=true;labCfg.q[pIdx]=Math.max(1,Math.floor(q))}
+ ()=>{
+  let pname=$('saP').value,pIdx;
+  if(pname==='__new__'){
+   const nn=$('saNewName').value.trim();
+   if(!nn){alert('New product name போடுங்க');return false}
+   if(D.products.find(x=>x.name.trim().toLowerCase()===nn.toLowerCase())){alert('"'+nn+'" already exists. Dropdown-ல select பண்ணுங்க.');return false}
+   const rate=+$('saNewRate').value||0,uom=$('saNewUom').value.trim()||'Nos';
+   D.products.push({name:nn,hsn:'',uom,rate,cost:0,opening:0,min:0,track:true,barcode:genBarcode()});
+   pIdx=D.products.length-1;pname=nn;
+  }else{
+   pIdx=D.products.findIndex(p=>p.name===pname);
+   if(pIdx<0){alert('Product-ஐ select பண்ணுங்க');return false}
   }
+  const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}
+  D.stockLog.push({id:uid(),date:$('saD').value||today(),product:pname,qty:q,note:$('saN').value});
+  const wantPrint=$('saPrint')&&$('saPrint').checked&&q>0;
+  if(wantPrint){if(!D.products[pIdx].barcode)D.products[pIdx].barcode=genBarcode();labCfg.sel[pIdx]=true;labCfg.q[pIdx]=Math.max(1,Math.floor(q))}
   save();toast('Stock updated ✔');
-  if(wantPrint&&pIdx>=0)show('labels');else vStock()},'Save');
+  if(wantPrint)show('labels');else vStock()},'Save');
 }
 function delStockEntry(id){if(confirm('Delete this stock entry?')){D.stockLog=D.stockLog.filter(x=>x.id!==id);save();vStock()}}
 
