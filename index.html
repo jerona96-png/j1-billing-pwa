@@ -3811,12 +3811,19 @@ function delProd(i){if(confirm('Delete this product?')){D.products.splice(i,1);s
 /* ================= STOCK ================= */
 function vStock(){
  const list=D.products.filter(p=>p.track);
- $('main').innerHTML=`<div class="top"><h2>Stock</h2><button class="fit amb" onclick="stockAdj()">＋ Add / Adjust stock</button></div>
- <div class="card scroll"><h3>Current stock</h3>${list.length?`<table class="t" style="min-width:620px"><tr><th>Product</th><th class="r">In stock</th><th class="r">Alert level</th><th class="r">Stock value (cost)</th><th>Status</th><th></th></tr>
- ${list.map(p=>{const st=stockOf(p);const low=st<=p.min;return `<tr><td><b>${esc(p.name)}</b></td><td class="r"><b class="${st<0?'neg':''}">${fmt0(st)}</b> ${esc(p.uom)}</td><td class="r">${fmt0(p.min)}</td><td class="r">${p.cost?'₹ '+fmt0(st*p.cost):'-'}</td><td><span class="pill ${low?'low':'good'}">${st<0?'Negative':low?'Low':'OK'}</span></td><td><button class="sm sec" onclick="stockAdj(${D.products.indexOf(p)})">＋ Stock</button></td></tr>`}).join('')}</table>`:'<div class="empty">No products are tracked yet.<br>Go to <b>Products</b> → tick <b>Track stock</b> and enter opening stock.</div>'}
- <p class="hint">Stock = opening stock + purchases/adjustments − quantity sold in invoices. It updates automatically when you edit or delete a bill.</p></div>
- <div class="card scroll"><h3>Stock entries</h3>${D.stockLog.length?`<table class="t"><tr><th>Date</th><th>Product</th><th class="r">Qty</th><th>Note</th><th></th></tr>${[...D.stockLog].reverse().slice(0,40).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.product)}</td><td class="r ${x.qty<0?'neg':'pos'}">${x.qty>0?'+':''}${fmt0(x.qty)}</td><td>${esc(x.note||'')}</td><td><button class="sm bad" onclick="delStockEntry('${x.id}')">🗑</button></td></tr>`).join('')}</table>`:'<div class="empty">No entries yet.</div>'}</div>
- <div class="card scroll"><h3>Products not in stock list yet</h3>${D.products.some(p=>!p.track)?`<table class="t"><tr><th>Product</th><th class="r">Rate</th><th></th></tr>${D.products.map((p,i)=>p.track?'':`<tr><td>${esc(p.name)}</td><td class="r">₹ ${fmt0(p.rate)}</td><td><button class="sm ok" onclick="startTrack(${i})">Add to stock list</button></td></tr>`).join('')}</table><p class="hint">Type how many you have now. The app then keeps the count, reduces it on every sale and warns when it runs low.</p>`:'<div class="empty">All your products are in the stock list ✔</div>'}</div>`;
+ $('main').innerHTML=`<div class="top"><h2>Stock</h2><button class="fit amb" onclick="stockAdj()">＋ Add new stock</button></div>
+ <div class="card" style="background:#eef6ff;border:1px solid #cfe4ff">
+  <div class="grid g3" style="gap:16px">
+   <div><div style="font-size:28px;line-height:1">📦</div><b>1. New stock வந்ததும்</b><div class="hint" style="margin-top:4px">"＋ Add new stock" பண்ணி, எவ்ளோ வந்துச்சுன்னு quantity போடுங்க.</div></div>
+   <div><div style="font-size:28px;line-height:1">🧾</div><b>2. Bill போடும்போது</b><div class="hint" style="margin-top:4px">Invoice/Quotation-ல product சேர்த்தா, stock தானா குறையும் — manual-ஆ குறைக்க வேண்டாம்.</div></div>
+   <div><div style="font-size:28px;line-height:1">⚠️</div><b>3. குறைஞ்சா Warning</b><div class="hint" style="margin-top:4px">Stock குறைஞ்சதும் கீழே "Low" என்று காட்டும்.</div></div>
+  </div>
+ </div>
+ <div class="card scroll"><h3>📋 Current stock</h3>${list.length?`<table class="t" style="min-width:560px"><tr><th>Product</th><th class="r">In stock</th><th>Status</th><th></th></tr>
+ ${list.map(p=>{const st=stockOf(p);const low=st<=p.min;return `<tr><td><b>${esc(p.name)}</b>${p.cost?`<div class="hint" style="margin-top:2px">Value: ₹ ${fmt0(st*p.cost)}</div>`:''}</td><td class="r"><b class="${st<0?'neg':''}">${fmt0(st)}</b> ${esc(p.uom)}<div class="hint" style="margin-top:2px">Warn below ${fmt0(p.min)} ${esc(p.uom)}</div></td><td><span class="pill ${low?'low':'good'}">${st<0?'Negative':low?'Low':'OK'}</span></td><td><button class="sm sec" onclick="stockAdj(${D.products.indexOf(p)})">＋ Add stock</button></td></tr>`}).join('')}</table>`:'<div class="empty">No products are tracked yet.<br>Go to <b>Products</b> → tick <b>Track stock</b> and enter opening stock.</div>'}
+ <p class="hint">In stock = நீங்க "Add new stock" பண்ணி போட்டது − bill-ல sale ஆனது. Bill save/edit/delete பண்ணதும் இது தானா update ஆகும்.</p></div>
+ <div class="card scroll"><h3>📜 Stock history (add / sale entries)</h3>${D.stockLog.length?`<table class="t"><tr><th>Date</th><th>Product</th><th class="r">Qty</th><th>Note</th><th></th></tr>${[...D.stockLog].reverse().slice(0,40).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.product)}</td><td class="r ${x.qty<0?'neg':'pos'}">${x.qty>0?'+':''}${fmt0(x.qty)}</td><td>${esc(x.note||'')}</td><td><button class="sm bad" onclick="delStockEntry('${x.id}')">🗑</button></td></tr>`).join('')}</table>`:'<div class="empty">No entries yet. "＋ Add new stock" பண்ணும்போது இங்க history ஆ தெரியும்.</div>'}</div>
+ <div class="card scroll"><h3>🆕 Products not tracked yet</h3>${D.products.some(p=>!p.track)?`<table class="t"><tr><th>Product</th><th class="r">Rate</th><th></th></tr>${D.products.map((p,i)=>p.track?'':`<tr><td>${esc(p.name)}</td><td class="r">₹ ${fmt0(p.rate)}</td><td><button class="sm ok" onclick="startTrack(${i})">Add to stock list</button></td></tr>`).join('')}</table><p class="hint">இப்போ எவ்ளோ இருக்குன்னு type பண்ணுங்க. அப்புறம் app இதே தானா track பண்ணும் — bill ஆனா குறையும், low ஆனா warning காட்டும்.</p>`:'<div class="empty">All your products are in the stock list ✔</div>'}</div>`;
 }
 function startTrack(i){
  const p=D.products[i];
@@ -3829,8 +3836,8 @@ function stockAdj(idx){
  const name=(typeof idx==='number'&&D.products[idx])?D.products[idx].name:'';
  const opts=D.products.filter(p=>p.track).map(p=>`<option ${name&&p.name===name?'selected':''}>${esc(p.name)}</option>`).join('');
  if(!opts){alert('First tick "Track stock" for a product in the Products page.');return}
- modal('Add / adjust stock',`<label>Product</label><select id="saP">${opts}</select><label>Quantity (use minus for damage / returns)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50 or -2"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note</label><input id="saN" placeholder="Purchase from … / Damaged">`,
- ()=>{const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}D.stockLog.push({id:uid(),date:$('saD').value||today(),product:$('saP').value,qty:q,note:$('saN').value});save();toast('Stock updated ✔');vStock()});
+ modal('＋ Add new stock',`<p class="hint">Product வாங்கி வந்ததும், அது எவ்ளோ வந்துச்சுன்னு இங்க quantity போடுங்க.</p><label>Product</label><select id="saP">${opts}</select><label>Quantity (damage/return ஆனா minus போடுங்க, e.g. -2)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note (optional)</label><input id="saN" placeholder="Purchase from … / Damaged">`,
+ ()=>{const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}D.stockLog.push({id:uid(),date:$('saD').value||today(),product:$('saP').value,qty:q,note:$('saN').value});save();toast('Stock updated ✔');vStock()},'Save');
 }
 function delStockEntry(id){if(confirm('Delete this stock entry?')){D.stockLog=D.stockLog.filter(x=>x.id!==id);save();vStock()}}
 
