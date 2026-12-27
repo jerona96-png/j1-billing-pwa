@@ -3836,8 +3836,18 @@ function stockAdj(idx){
  const name=(typeof idx==='number'&&D.products[idx])?D.products[idx].name:'';
  const opts=D.products.filter(p=>p.track).map(p=>`<option ${name&&p.name===name?'selected':''}>${esc(p.name)}</option>`).join('');
  if(!opts){alert('First tick "Track stock" for a product in the Products page.');return}
- modal('＋ Add new stock',`<p class="hint">Product வாங்கி வந்ததும், அது எவ்ளோ வந்துச்சுன்னு இங்க quantity போடுங்க.</p><label>Product</label><select id="saP">${opts}</select><label>Quantity (damage/return ஆனா minus போடுங்க, e.g. -2)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note (optional)</label><input id="saN" placeholder="Purchase from … / Damaged">`,
- ()=>{const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}D.stockLog.push({id:uid(),date:$('saD').value||today(),product:$('saP').value,qty:q,note:$('saN').value});save();toast('Stock updated ✔');vStock()},'Save');
+ modal('＋ Add new stock',`<p class="hint">Product வாங்கி வந்ததும், அது எவ்ளோ வந்துச்சுன்னு இங்க quantity போடுங்க.</p><label>Product</label><select id="saP">${opts}</select><label>Quantity (damage/return ஆனா minus போடுங்க, e.g. -2)</label><input id="saQ" type="number" step="any" placeholder="e.g. 50"><label>Date</label><input id="saD" type="date" value="${today()}"><label>Note (optional)</label><input id="saN" placeholder="Purchase from … / Damaged">
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="saPrint" checked> இந்த batch-க்கு barcode sticker-ம் இப்பவே தயார் பண்ணு (Barcode Labels page-க்கு போகும்)</label>`,
+ ()=>{const q=+$('saQ').value;if(!q){alert('Enter quantity');return false}
+  D.stockLog.push({id:uid(),date:$('saD').value||today(),product:$('saP').value,qty:q,note:$('saN').value});
+  const wantPrint=$('saPrint')&&$('saPrint').checked&&q>0;
+  let pIdx=-1;
+  if(wantPrint){
+   pIdx=D.products.findIndex(p=>p.name===$('saP').value);
+   if(pIdx>=0){if(!D.products[pIdx].barcode)D.products[pIdx].barcode=genBarcode();labCfg.sel[pIdx]=true;labCfg.q[pIdx]=Math.max(1,Math.floor(q))}
+  }
+  save();toast('Stock updated ✔');
+  if(wantPrint&&pIdx>=0)show('labels');else vStock()},'Save');
 }
 function delStockEntry(id){if(confirm('Delete this stock entry?')){D.stockLog=D.stockLog.filter(x=>x.id!==id);save();vStock()}}
 
